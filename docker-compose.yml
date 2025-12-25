@@ -1,0 +1,71 @@
+version: '3.8'
+
+services:
+  # SQL Server Database
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: careconnect-db
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=YourStrong@Passw0rd
+      - MSSQL_PID=Developer
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    networks:
+      - careconnect-network
+    healthcheck:
+      test: /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P YourStrong@Passw0rd -Q "SELECT 1" || exit 1
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+
+  # Backend API
+  backend:
+    build:
+      context: .
+      dockerfile: Backend/CareConnect/CareConnect/Dockerfile
+    container_name: careconnect-backend
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__DefaultConnection=Server=db;Database=CareConnectDB;User Id=sa;Password=YourStrong@Passw0rd;TrustServerCertificate=True;
+      - JwtSettings__Secret=YourSuperSecretKeyForJWTTokenGenerationMustBeAtLeast32CharactersLong
+      - JwtSettings__Issuer=CareConnect
+      - JwtSettings__Audience=CareConnectUsers
+      - JwtSettings__ExpirationMinutes=1440
+    ports:
+      - "5018:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - careconnect-network
+    volumes:
+      - ./Backend/CareConnect/CareConnect/wwwroot:/app/wwwroot
+
+  # Frontend
+  frontend:
+    build:
+      context: ./Frontend
+      dockerfile: Dockerfile
+      args:
+        - VITE_API_BASE_URL=http://localhost:5018
+        - VITE_SIGNALR_URL=http://localhost:5018/hubs/chat
+    container_name: careconnect-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    networks:
+      - careconnect-network
+
+networks:
+  careconnect-network:
+    driver: bridge
+
+volumes:
+  sqlserver_data:
+

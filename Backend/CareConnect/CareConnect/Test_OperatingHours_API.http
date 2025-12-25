@@ -1,0 +1,86 @@
+### Test Operating Hours and Slot Generation APIs
+### Instructions:
+### 1. First, login as a doctor to get the JWT token
+### 2. Replace {token} with the actual JWT token
+### 3. Replace {clinicId} with an actual clinic ID
+### 4. Replace {hoursId} with an actual operating hours ID
+
+@baseUrl = http://localhost:5018
+@token = YOUR_JWT_TOKEN_HERE
+@clinicId = 1
+@hoursId = 1
+
+### Step 1: Login as Doctor (get token first)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "doctor@example.com",
+  "password": "Doctor123!"
+}
+
+### Step 2: Get My Clinics (to find clinic ID)
+GET {{baseUrl}}/api/doctor/clinics
+Authorization: Bearer {{token}}
+
+### Step 3: Add Operating Hours for Monday (9 AM - 5 PM)
+POST {{baseUrl}}/api/doctor/clinics/{{clinicId}}/operating-hours
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "dayOfWeek": 1,
+  "startTime": "09:00:00",
+  "endTime": "17:00:00",
+  "isClosed": false
+}
+
+### Step 4: Add Operating Hours for Wednesday (9 AM - 4 PM)
+POST {{baseUrl}}/api/doctor/clinics/{{clinicId}}/operating-hours
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "dayOfWeek": 3,
+  "startTime": "09:00:00",
+  "endTime": "16:00:00",
+  "isClosed": false
+}
+
+### Step 5: Get Clinic Details (to see operating hours)
+GET {{baseUrl}}/api/doctor/clinics/{{clinicId}}
+Authorization: Bearer {{token}}
+
+### Step 6: Update Operating Hours
+PUT {{baseUrl}}/api/doctor/clinics/{{clinicId}}/operating-hours/{{hoursId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "dayOfWeek": 1,
+  "startTime": "10:00:00",
+  "endTime": "18:00:00",
+  "isClosed": false
+}
+
+### Step 7: Generate Slots Manually (for all operating hours)
+POST {{baseUrl}}/api/doctor/clinics/{{clinicId}}/generate-slots
+Authorization: Bearer {{token}}
+
+### Step 8: Debug Slots (check what was generated)
+GET {{baseUrl}}/api/doctor/clinics/{{clinicId}}/debug-slots
+Authorization: Bearer {{token}}
+
+### Step 9: Check Generated Slots (via Patient API - requires patient token)
+GET {{baseUrl}}/api/patient/doctors/1/slots?clinicId={{clinicId}}&date=2024-12-30
+Authorization: Bearer {{token}}
+
+### DayOfWeek Enum Values:
+### 0 = Sunday
+### 1 = Monday
+### 2 = Tuesday
+### 3 = Wednesday
+### 4 = Thursday
+### 5 = Friday
+### 6 = Saturday
+
